@@ -293,7 +293,6 @@ modules:
         - gpu-screen-recorder-gtk
         - sushi
         - ark
-        - gnome-boxes
         - virt-manager
         - virt-install
         - virt-viewer
