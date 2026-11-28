@@ -101,13 +101,13 @@ image action="" scope="":
         trust-user)
             require_scope
             set_user_trust
-            podman image trust show --policypath "${user_policy}" | grep -E "(^TRANSPORT|${scope})" || true
+            podman image trust show --signature-policy "${user_policy}" | grep -E "(^TRANSPORT|${scope})" || true
             ;;
         trust-show)
             run0 podman image trust show
             ;;
         trust-show-user)
-            podman image trust show --policypath "${user_policy}"
+            podman image trust show --signature-policy "${user_policy}"
             ;;
         *)
             usage >&2
