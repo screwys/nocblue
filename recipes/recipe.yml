@@ -39,7 +39,6 @@ modules:
         - rpm-build
         - sbsigntools
         - "glab"
-        - "texlive"
         - "mingw64-gstreamer1"
         - "mingw64-gstreamer1-plugins-bad-free"
         - "mingw64-gstreamer1-plugins-base"
@@ -47,6 +46,7 @@ modules:
         - "mingw64-gcc"
         - "wine-core"
         - "wine-pulseaudio"
+        - "texstudio"
 
   - type: files
     files:
