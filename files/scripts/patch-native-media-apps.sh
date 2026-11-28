@@ -75,8 +75,7 @@ PY
     patch --forward -p1 -d "${site_packages}" <<'EOF'
 --- a/showtime/main.py
 +++ b/showtime/main.py
-@@ -134,51 +134,57 @@
-         self._create_action("new-window", lambda *_: self.activate(), ("<primary>n",))
+@@ -138,29 +138,35 @@
          self._create_action("quit", lambda *_: self.quit(), ("<primary>q",))
 
      def do_activate(self, gfile: Gio.File | None = None) -> None:
@@ -84,98 +83,55 @@ PY
 -        win = Window(
 -            application=self,  # pyright: ignore[reportAttributeAccessIssue]
 -            maximized=state_settings.get_boolean("is-maximized"),  # pyright: ignore[reportAttributeAccessIssue]
--        )
--        state_settings.bind("is-maximized", win, "maximized", Gio.SettingsBindFlags.SET)
--
--        win.connect(
--            "media-info-updated",
--            lambda win: (
--                self.emit("media-info-updated")
--                if win == self.props.active_window
--                else None
--            ),
--        )
--
--        win.connect(
--            "volume-changed",
--            lambda win: (
--                self.emit("volume-changed") if win == self.props.active_window else None
--            ),
--        )
--
--        win.connect(
--            "rate-changed",
--            lambda win: (
--                self.emit("rate-changed") if win == self.props.active_window else None
--            ),
--        )
--
--        win.connect(
--            "seeked",
--            lambda win: (
--                self.emit("seeked") if win == self.props.active_window else None
--            ),
--        )
--
--        win.connect(
--            "notify::paused",
--            lambda win, *_: (
--                self.emit("state-changed") if win == self.props.active_window else None
--            ),
 +        """Reuse existing window or create a new one, set up MPRIS."""
 +        win = next(
 +            (w for w in self.get_windows() if isinstance(w, Window)),
 +            None,
          )
+-        state_settings.bind("is-maximized", win, "maximized", Gio.SettingsBindFlags.SET)
 
+-        self.window_connections[win] = [
+-            Connection(
+-                signal,
+-                lambda win, *_, forwarded=forwarded: (
+-                    self.emit(forwarded) if win == self.props.active_window else None
+-                ),
+-                win,
 +        if win is None:
 +            win = Window(
 +                application=self,  # pyright: ignore[reportAttributeAccessIssue]
 +                maximized=state_settings.get_boolean("is-maximized"),  # pyright: ignore[reportAttributeAccessIssue]
-+            )
+             )
+-            for signal, forwarded in (
+-                ("media-info-updated", "media-info-updated"),
+-                ("volume-changed", "volume-changed"),
+-                ("rate-changed", "rate-changed"),
+-                ("seeked", "seeked"),
+-                ("notify::paused", "state-changed"),
+-            )
+-        ]
 +            state_settings.bind("is-maximized", win, "maximized", Gio.SettingsBindFlags.SET)
 +
-+            win.connect(
-+                "media-info-updated",
-+                lambda win: (
-+                    self.emit("media-info-updated")
-+                    if win == self.props.active_window
-+                    else None
-+                ),
-+            )
-+
-+            win.connect(
-+                "volume-changed",
-+                lambda win: (
-+                    self.emit("volume-changed") if win == self.props.active_window else None
-+                ),
-+            )
-+
-+            win.connect(
-+                "rate-changed",
-+                lambda win: (
-+                    self.emit("rate-changed") if win == self.props.active_window else None
-+                ),
-+            )
-+
-+            win.connect(
-+                "seeked",
-+                lambda win: (
-+                    self.emit("seeked") if win == self.props.active_window else None
-+                ),
-+            )
-+
-+            win.connect(
-+                "notify::paused",
-+                lambda win, *_: (
-+                    self.emit("state-changed") if win == self.props.active_window else None
-+                ),
-+            )
-+
++            self.window_connections[win] = [
++                Connection(
++                    signal,
++                    lambda win, *_, forwarded=forwarded: (
++                        self.emit(forwarded) if win == self.props.active_window else None
++                    ),
++                    win,
++                )
++                for signal, forwarded in (
++                    ("media-info-updated", "media-info-updated"),
++                    ("volume-changed", "volume-changed"),
++                    ("rate-changed", "rate-changed"),
++                    ("seeked", "seeked"),
++                    ("notify::paused", "state-changed"),
++                )
++            ]
+
          if gfile:
              win.play_video(gfile)
-
-@@ -203,23 +209,13 @@
+@@ -187,9 +193,9 @@
              MPRIS(self)
 
      def do_open(self, gfiles: Sequence[Gio.File], _n_files: int, _hint: str) -> None:  # pyright: ignore[reportIncompatibleMethodOverride]
@@ -188,7 +144,10 @@ PY
 
      def do_handle_local_options(self, options: GLib.VariantDict) -> int:
          """Handle local command line arguments."""
-         self.register()  # This is so props.is_remote works
+@@ -199,16 +205,6 @@
+             logger.warning("Failed to register application on the D-Bus session bus: %s", error)
+             return -1
+
 -        if self.props.is_remote:
 -            if options.contains("new-window"):
 -                return -1
@@ -201,7 +160,7 @@ PY
 -
          return -1
 
-    def _create_action(
+     def _create_action(
 EOF
     rc=$?
     set -e
