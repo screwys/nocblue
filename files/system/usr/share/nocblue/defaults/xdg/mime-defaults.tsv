@@ -5,7 +5,7 @@ x-scheme-handler/about	io.github.alyraffauf.Switchyard.desktop
 x-scheme-handler/unknown	io.github.alyraffauf.Switchyard.desktop
 text/html	io.github.alyraffauf.Switchyard.desktop
 application/xhtml+xml	io.github.alyraffauf.Switchyard.desktop
-inode/directory	org.gnome.Nautilus.desktop
+inode/directory	dev.noctalia.luciole.desktop
 image/png	org.gnome.Loupe.desktop
 image/jpeg	org.gnome.Loupe.desktop
 image/webp	org.gnome.Loupe.desktop

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # niri can autostart portals before the user manager has the display
-# environment. Refresh it, then restart portals so GNOME exposes FileChooser.
+# environment. Refresh it, then restart portals so their backends see the display.
 systemctl --user unset-environment GDK_BACKEND
 unset GDK_BACKEND
 sleep "${NOCBLUE_PORTAL_REFRESH_DELAY:-2}"

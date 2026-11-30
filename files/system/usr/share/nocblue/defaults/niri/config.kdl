@@ -165,7 +165,7 @@ binds {
     MOD+SHIFT+T hotkey-overlay-title="Add todo.txt task" { spawn "noctalia" "msg" "panel-open" "screwys/todotxt:panel" "add"; }
     MOD+ALT+N hotkey-overlay-title="Restart Noctalia" { spawn "restart-noctalia"; }
     Mod+SHIFT+L hotkey-overlay-title="Lock Screen: noctalia lock" { spawn "noctalia" "msg" "session" "lock"; }
-    MOD+E hotkey-overlay-title="File Manager: Nautilus" { spawn "nautilus-default-path"; }
+    MOD+E hotkey-overlay-title="File Manager: Luciole" { spawn-sh "luciole \"$HOME/.config/niri\""; }
     MOD+C hotkey-overlay-title="CLipboard" { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
     MOD+Z hotkey-overlay-title="Zed" { spawn "zed"; }
     MOD+SHIFT+C hotkey-overlay-title="Calculator" { spawn "noctalia" "msg" "panel-toggle" "yuuto/calculator:panel"; }

@@ -132,6 +132,7 @@ modules:
         - noctalia-git-bash-completion
         - noctalia-git-fish-completion
         - noctalia-greeter
+        - luciole-nightly
         - greetd
         - ghostty
         - ghostty-shell-integration
@@ -438,6 +439,7 @@ modules:
       - configure-anticheat-support.sh
       - configure-secure-boot.sh
       - patch-native-media-apps.sh
+      - configure-file-manager.sh
       - configure-secret-service.sh
 
   - type: systemd
