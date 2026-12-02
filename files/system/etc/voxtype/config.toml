@@ -1,9 +1,8 @@
 engine = "whisper"
 
 [hotkey]
-enabled = true
-key = "F17"
-mode = "push_to_talk"
+# niri binds M5 (F17) to voxtype record start/stop.
+enabled = false
 
 [whisper]
 model = "/usr/share/voxtype/models/ggml-base.bin"

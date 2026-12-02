@@ -139,6 +139,11 @@ window-rule {
     }
 }
 
+// Outputs set to `variable-refresh-rate on-demand=true` use VRR for fullscreen windows.
+window-rule {
+    variable-refresh-rate "fullscreen-only"
+}
+
 window-rule {
     match is-focused=true
 
@@ -184,12 +189,14 @@ binds {
 
     // ─── Media Controls ───
     XF86AUDIOPLAY allow-when-locked=true { spawn "noctalia" "msg" "media" "toggle"; }
+    XF86AUDIOPAUSE allow-when-locked=true { spawn "noctalia" "msg" "media" "toggle"; }
     XF86AUDIOPREV allow-when-locked=true { spawn "noctalia" "msg" "media" "previous"; }
     XF86AUDIONEXT allow-when-locked=true { spawn "noctalia" "msg" "media" "next"; }
     XF86AUDIOSTOP allow-when-locked=true { spawn "noctalia" "msg" "media" "stop"; }
 
     // ─── Window Movement and Focus ───
     MOD+Q                               { close-window; }
+    ALT+F4 repeat=false                 { close-window; }
     MOD+LEFT                            { focus-column-left; }
     MOD+RIGHT                           { focus-column-right; }
     MOD+SHIFT+UP                              { focus-window-up; }
@@ -264,14 +271,19 @@ binds {
     CTRL+ALT+DELETE                     { quit; }
     MOD+SHIFT+P                         { power-off-monitors; }
     MOD+O repeat=false { toggle-overview; }
+    // Tap Mod alone; any other key, click, scroll or gesture cancels it.
+    MOD { release { toggle-overview; }; }
+    XF86TouchpadToggle repeat=false     { toggle-touchpad; }
 
     // ─── Final Razer M-Key Bindings (Linear + Shifted mix) ───
     XF86Tools hotkey-overlay-title="M1: Launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
     XF86Launch5 hotkey-overlay-title="M2: OCR Japanese" { spawn "nocblue-ocr-japanese"; }
     XF86Launch6 repeat=false hotkey-overlay-title="M3: Toggle Region Recording" { spawn "screen-record-toggle" "region"; }
     XF86Launch7 repeat=false hotkey-overlay-title="M4: Toggle Current Monitor Recording" { spawn "screen-record-toggle" "fullscreen"; }
-    // Voxtype handles F17 press and release; keep M5 out of focused apps.
-    XF86Launch8 repeat=false hotkey-overlay-title="M5: Dictation" { spawn "true"; }
+    XF86Launch8 hotkey-overlay-title="M5: Dictation (hold)" {
+        press { spawn "voxtype" "record" "start"; }
+        release { spawn "voxtype" "record" "stop"; }
+    }
     XF86Launch9 hotkey-overlay-title="M6: Session Menu" { spawn "noctalia" "msg" "panel-toggle" "session"; }
 }
 
