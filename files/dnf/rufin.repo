@@ -1,0 +1,10 @@
+[copr:copr.fedorainfracloud.org:screwyy:rufin]
+name=Copr repo for rufin owned by screwyy
+baseurl=https://download.copr.fedorainfracloud.org/results/screwyy/rufin/fedora-$releasever-$basearch/
+type=rpm-md
+skip_if_unavailable=True
+gpgcheck=1
+gpgkey=https://download.copr.fedorainfracloud.org/results/screwyy/rufin/pubkey.gpg
+repo_gpgcheck=0
+enabled=1
+enabled_metadata=1

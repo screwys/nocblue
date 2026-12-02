@@ -112,6 +112,7 @@ modules:
         - mullvad.repo
         - librewolf.repo
         - nocblue-packages.repo
+        - rufin.repo
     install:
       install-weak-deps: false
       allow-erasing: true
@@ -377,6 +378,7 @@ modules:
         - "qt6-qtbase-devel"
         - "qt6-qtdeclarative-devel"
         - "strawberry"
+        - rufin
         - "hugo"
         - "gstreamer1-plugins-base-tools"
         - "gstreamer1-plugins-good-extras"
