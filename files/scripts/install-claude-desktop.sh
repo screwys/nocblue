@@ -6,11 +6,13 @@ trap 'rm -rf "$workdir"' EXIT
 
 # Build dewzor's Fedora RPM from Anthropic's signed Linux package.
 # Keep the packaging script fixed while following official app updates.
-revision=f9f3faa5ab360cddd84101a50917cbff77c2fe01
+# Pinned to dewzor/claude-desktop-fedora#14, which reads Release + Release.gpg
+# now that Anthropic's repo no longer serves InRelease; return to dewzor once merged.
+revision=2b1391ee4234f51e4e5932cfa74de566206cab6b
 curl -fsSL --retry 3 -o "${workdir}/build-official.sh" \
-    "https://raw.githubusercontent.com/dewzor/claude-desktop-fedora/${revision}/build-official.sh"
+    "https://raw.githubusercontent.com/vivekiist/claude-desktop-fedora/${revision}/build-official.sh"
 printf '%s  %s\n' \
-    4a1475051036cda38f5b2719f9cbbde48a3ab81821d12fc856abe254e91fefe6 \
+    0289ff4e44089d02a7492c385cf2f8fc514591f74d0b69588b576786c257036c \
     "${workdir}/build-official.sh" | sha256sum -c -
 
 # Use Chromium's namespace sandbox without installing a setuid-root helper.
@@ -18,13 +20,6 @@ grep -Fxq '%attr(4755,root,root) %{_prefix}/lib/claude-desktop/chrome-sandbox' \
     "${workdir}/build-official.sh"
 sed -i 's|^%attr(4755,root,root) %{_prefix}/lib/claude-desktop/chrome-sandbox$|%attr(0755,root,root) %{_prefix}/lib/claude-desktop/chrome-sandbox|' \
     "${workdir}/build-official.sh"
-
-# Package the pixmap icon that newer official builds ship.
-cat >"${workdir}/pixmaps.sh" <<'EOF'
-[ ! -d "$WORK/payload/usr/share/pixmaps" ] || EXTRA_FILES+="/usr/share/pixmaps/*"$'\n'
-EOF
-grep -Fxq 'RB="$WORK/rpmbuild"' "${workdir}/build-official.sh"
-sed -i "/^RB=\"\$WORK\/rpmbuild\"\$/r ${workdir}/pixmaps.sh" "${workdir}/build-official.sh"
 
 dnf -y install --setopt=install_weak_deps=False \
     rpm-build binutils file gnupg2 xz \
