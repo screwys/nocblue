@@ -99,7 +99,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends skopeo python3-yaml
           python3 .github/scripts/prepare-stable-build.py
       - name: build custom image
-        uses: blue-build/github-action@v1.13.0
+        uses: blue-build/github-action@v1.14.0
         with:
           skip_checkout: true
           recipe: recipe-build.yml
