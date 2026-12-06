@@ -88,7 +88,7 @@ jobs:
 
       - name: build live iso
         id: build
-        uses: RoyalOughtness/titanoboa@3d19fdfa8bff13542c0bb92620ed7826f1bbe82c # main
+        uses: RoyalOughtness/titanoboa@609f1b3d51e6abd1f445896cf1e0556de9665690 # main
         with:
           image-ref: ${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
           container-image: ${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
