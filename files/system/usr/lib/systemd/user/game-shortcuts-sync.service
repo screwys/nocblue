@@ -1,0 +1,7 @@
+[Unit]
+Description=Sync Steam and Lutris game shortcuts to the launcher and desktop
+ConditionUser=!@system
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sync-game-shortcuts

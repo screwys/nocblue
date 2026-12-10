@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+# Copy game shortcuts that the Steam and Lutris Flatpaks write inside their
+# sandbox homes to the host launcher and desktop, with a host launch command.
+set -euo pipefail
+
+if [[ "$(id -u)" -eq 0 ]]; then
+    printf 'sync-game-shortcuts must run as the target user\n' >&2
+    exit 1
+fi
+
+data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
+applications_dir="${data_home}/applications"
+icons_dir="${data_home}/icons/hicolor"
+desktop_dir="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
+[[ -n "${desktop_dir}" && "${desktop_dir}" != "${HOME}" ]] || desktop_dir="${HOME}/Desktop"
+state_dir="${XDG_STATE_HOME:-${HOME}/.local/state}/nocblue"
+state_file="${state_dir}/game-shortcuts.desktop-files"
+marker='X-nocblue-Managed=game-shortcut'
+
+steam_home="${HOME}/.var/app/com.valvesoftware.Steam"
+lutris_home="${HOME}/.var/app/net.lutris.Lutris"
+
+declare -A current=()
+apps_changed=0
+icons_changed=0
+
+desktop_value() {
+    awk -v key="$2" '
+        /^\[Desktop Entry\][[:space:]]*$/ { in_entry = 1; next }
+        /^\[/ { in_entry = 0 }
+        in_entry && index($0, key "=") == 1 { print substr($0, length(key) + 2); exit }
+    ' "$1"
+}
+
+safe_token() {
+    local token
+    token="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9_.-]+/-/g; s/^[.-]+//; s/[.-]+$//')"
+    printf '%s' "${token:-game}"
+}
+
+skip_entry() {
+    local key
+    for key in Hidden NoDisplay; do
+        [[ "$(desktop_value "$1" "${key}")" == true ]] && return 0
+    done
+    [[ -z "$(desktop_value "$1" Name)" ]]
+}
+
+# Replaces or adds the given Key=Value lines in the [Desktop Entry] group.
+rewrite_entry() {
+    local src="$1"
+    shift
+    local IFS=$'\n'
+    awk -v updates="$*" '
+        BEGIN {
+            n = split(updates, lines, "\n")
+            for (i = 1; i <= n; i++) {
+                key = substr(lines[i], 1, index(lines[i], "=") - 1)
+                order[i] = key
+                value[key] = lines[i]
+            }
+        }
+        function add_missing(  i) {
+            for (i = 1; i <= n; i++)
+                if (!(order[i] in seen)) print value[order[i]]
+        }
+        /^\[Desktop Entry\][[:space:]]*$/ { if (in_entry) add_missing(); in_entry = 1; delete seen; print; next }
+        /^\[/ { if (in_entry) add_missing(); in_entry = 0; print; next }
+        in_entry && /^[^#=][^=]*=/ {
+            key = substr($0, 1, index($0, "=") - 1)
+            if (key in value) {
+                if (!(key in seen)) print value[key]
+                seen[key] = 1
+                next
+            }
+        }
+        { print }
+        END { if (in_entry) add_missing() }
+    ' "${src}"
+}
+
+# Writes stdin to dest unless dest belongs to someone else or is unchanged.
+write_managed() {
+    local dest="$1" mode="$2" content
+    content="$(cat)"
+    if [[ -e "${dest}" ]]; then
+        grep -qxF "${marker}" "${dest}" || return 0
+        current["${dest}"]=1
+        [[ "$(cat "${dest}")" == "${content}" ]] && return 0
+    fi
+    install -d -m 0755 "${dest%/*}"
+    printf '%s\n' "${content}" > "${dest}.tmp"
+    chmod "${mode}" "${dest}.tmp"
+    mv -f "${dest}.tmp" "${dest}"
+    current["${dest}"]=1
+    apps_changed=1
+}
+
+sync_entry() {
+    local src="$1" dest="$2" mode="$3" app_id="$4" source="$5" command="$6"
+    local -a updates=(
+        "Type=Application"
+        "Exec=env -u LD_PRELOAD ${command}"
+        "TryExec=flatpak"
+        "Terminal=false"
+        "X-Flatpak=${app_id}"
+        "${marker}"
+        "X-nocblue-Source=${source}"
+    )
+    [[ -n "$(desktop_value "${src}" Categories)" ]] || updates+=("Categories=Game;")
+    write_managed "${dest}" "${mode}" < <(rewrite_entry "${src}" "${updates[@]}")
+}
+
+sync_steam_dir() {
+    local dir="$1" dest_dir="$2" mode="$3" src src_name exec_line uri name
+    for src in "${dir}"/*.desktop; do
+        [[ -f "${src}" ]] && ! skip_entry "${src}" || continue
+        exec_line="$(desktop_value "${src}" Exec)"
+        uri="$(grep -oE "steam://[^[:space:]\"']+" <<<"${exec_line}" | head -n1)" || continue
+        if [[ "${uri}" =~ ^steam://rungameid/([0-9]+) ]]; then
+            name="steam-${BASH_REMATCH[1]}.desktop"
+        else
+            src_name="${src##*/}"
+            name="steam-$(safe_token "${src_name%.desktop}").desktop"
+        fi
+        sync_entry "${src}" "${dest_dir}/${name}" "${mode}" com.valvesoftware.Steam steam-flatpak \
+            "flatpak run com.valvesoftware.Steam ${uri}"
+    done
+}
+
+sync_lutris_dir() {
+    local dir="$1" dest_dir="$2" mode="$3" src exec_line uri name
+    for src in "${dir}"/*.desktop; do
+        [[ -f "${src}" ]] && ! skip_entry "${src}" || continue
+        exec_line="$(desktop_value "${src}" Exec)"
+        uri="$(grep -oE "lutris:[^[:space:]\"']+" <<<"${exec_line}" | head -n1)" || continue
+        name="${src##*/}"
+        if [[ "${name}" != net.lutris.* ]]; then
+            if [[ "${uri}" =~ ^lutris:rungame(id)?/(.+)$ ]]; then
+                name="net.lutris.$(safe_token "${BASH_REMATCH[2]}").desktop"
+            else
+                name="net.lutris.$(safe_token "${name%.desktop}").desktop"
+            fi
+        fi
+        sync_entry "${src}" "${dest_dir}/${name}" "${mode}" net.lutris.Lutris lutris-flatpak \
+            "LUTRIS_SKIP_INIT=1 flatpak run net.lutris.Lutris ${uri}"
+    done
+}
+
+sync_icons() {
+    local root="$1" src dest
+    [[ -d "${root}" ]] || return 0
+    while IFS= read -r -d '' src; do
+        dest="${icons_dir}/${src#"${root}/"}"
+        cmp -s "${src}" "${dest}" && continue
+        install -D -m 0644 "${src}" "${dest}"
+        icons_changed=1
+    done < <(find "${root}" -path '*/apps/*' -type f \
+        \( -name '*.png' -o -name '*.svg' -o -name '*.ico' -o -name '*.xpm' \) -print0)
+}
+
+sync_steam_dir "${steam_home}/.local/share/applications" "${applications_dir}" 0644
+sync_steam_dir "${steam_home}/Desktop" "${desktop_dir}" 0755
+sync_lutris_dir "${lutris_home}/data/applications" "${applications_dir}" 0644
+sync_lutris_dir "${lutris_home}/.local/share/applications" "${applications_dir}" 0644
+sync_lutris_dir "${lutris_home}/Desktop" "${desktop_dir}" 0755
+sync_icons "${steam_home}/.local/share/icons/hicolor"
+sync_icons "${lutris_home}/data/icons/hicolor"
+sync_icons "${lutris_home}/.local/share/icons/hicolor"
+
+if [[ -f "${state_file}" ]]; then
+    while IFS= read -r dest; do
+        [[ -n "${dest}" && -z "${current["${dest}"]+set}" && -f "${dest}" ]] || continue
+        grep -qxF "${marker}" "${dest}" || continue
+        rm -f "${dest}"
+        apps_changed=1
+    done < "${state_file}"
+fi
+
+install -d -m 0755 "${state_dir}"
+printf '%s\n' "${!current[@]}" | sed '/^$/d' | sort > "${state_file}.tmp"
+mv -f "${state_file}.tmp" "${state_file}"
+
+if (( apps_changed )); then
+    update-desktop-database "${applications_dir}" >/dev/null 2>&1 || true
+fi
+if (( icons_changed )); then
+    gtk-update-icon-cache -q -t -f "${icons_dir}" >/dev/null 2>&1 || true
+fi

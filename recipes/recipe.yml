@@ -475,7 +475,7 @@ modules:
         - secureblue-bazaar-setup.timer
         - nocblue-flatpak-setup.timer
         - nocblue-adwsteamgtk.timer
-        - nocblue-game-shortcuts-sync.timer
+        - game-shortcuts-sync.path
         - nocblue-icon-theme-sync.timer
         - nocblue-nix-gc.timer
         - nocblue-flatpak-icon-fixes.service

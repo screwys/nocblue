@@ -1,0 +1,13 @@
+[Unit]
+Description=Watch Steam and Lutris for game shortcut changes
+ConditionUser=!@system
+
+[Path]
+PathChanged=%h/.var/app/com.valvesoftware.Steam/.local/share/applications
+PathChanged=%h/.var/app/com.valvesoftware.Steam/Desktop
+PathChanged=%h/.var/app/net.lutris.Lutris/data/applications
+PathChanged=%h/.var/app/net.lutris.Lutris/.local/share/applications
+PathChanged=%h/.var/app/net.lutris.Lutris/Desktop
+
+[Install]
+WantedBy=default.target
