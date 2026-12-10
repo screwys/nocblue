@@ -148,4 +148,5 @@ PY
 add_gtk_flag_to_desktop /usr/share/applications/brave-origin-beta.desktop
 add_gtk_flag_to_desktop /usr/share/applications/com.brave.Origin.beta.desktop
 add_gtk_flag_to_desktop /usr/share/applications/helium.desktop
+add_gtk_flag_to_desktop /usr/share/applications/chromium-browser.desktop
 remove_mime_associations /usr/share/applications/com.brave.Origin.beta.desktop

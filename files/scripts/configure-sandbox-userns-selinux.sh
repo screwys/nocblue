@@ -18,6 +18,7 @@ for path in \
     /usr/lib/opt/brave.com/brave-origin-beta \
     /opt/helium \
     /usr/lib/opt/helium \
+    /usr/lib64/chromium-browser \
     /usr/lib64/firefox \
     /usr/share/librewolf \
     /usr/lib/mullvad-browser; do

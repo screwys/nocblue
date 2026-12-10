@@ -18,7 +18,7 @@ if find /usr/lib/modules -maxdepth 1 -mindepth 1 -type d -name '*cachyos*' | gre
     exit 1
 fi
 
-for cmd in niri noctalia noctalia-greeter noctalia-greeter-session noctalia-greeter-compositor nocblue-noctalia-greeter-session greetd gnome-control-center fish fastfetch wl-copy wl-paste wf-recorder wlsunset kdeconnectd firefox librewolf mullvad-browser trivalent brave-origin-beta helium zed t3code-nightly claude-desktop voxtype magick tesseract ujust njust loupe showtime bwrap xdg-dbus-proxy flatpak-builder patch pywalfox nm-connection-editor nmtui java javac go cargo rustc gcc g++ make cmake pkg-config curl unzip 7z ffmpeg docker podman podman-compose cosign openrazer-daemon nocblue-setup-android-sdk nocblue-ocr-japanese nocblue-check-secureblue-base nocblue-verify-update-signature xdg-open nix; do
+for cmd in niri noctalia noctalia-greeter noctalia-greeter-session noctalia-greeter-compositor nocblue-noctalia-greeter-session greetd gnome-control-center fish fastfetch wl-copy wl-paste wf-recorder wlsunset kdeconnectd firefox librewolf mullvad-browser trivalent brave-origin-beta helium chromium-browser zed t3code-nightly claude-desktop voxtype magick tesseract ujust njust loupe showtime bwrap xdg-dbus-proxy flatpak-builder patch pywalfox nm-connection-editor nmtui java javac go cargo rustc gcc g++ make cmake pkg-config curl unzip 7z ffmpeg docker podman podman-compose cosign openrazer-daemon nocblue-setup-android-sdk nocblue-ocr-japanese nocblue-check-secureblue-base nocblue-verify-update-signature xdg-open nix; do
     command -v "${cmd}" >/dev/null 2>&1 || {
         printf 'missing expected command: %s\n' "${cmd}" >&2
         exit 1
@@ -242,6 +242,7 @@ for userns_domain in \
     claude_sandbox_helper_t \
     brave_origin_t \
     helium_t \
+    chromium_t \
     nocblue_firefox_t; do
     sesearch -A -s "${userns_domain}" -t "${userns_domain}" -c user_namespace -p create \
         | grep -Fxq "allow ${userns_domain} ${userns_domain}:user_namespace create;"
@@ -284,6 +285,7 @@ for clipboard_peer in \
     unconfined_trivalent_t \
     brave_origin_t \
     helium_t \
+    chromium_t \
     nocblue_firefox_t \
     claude_desktop_t \
     t3code_t \
@@ -307,6 +309,7 @@ grep -q 'NOCBLUE_BROWSER_NO_PRELOAD' /usr/bin/firefox
 grep -q 'NOCBLUE_BROWSER_NO_PRELOAD' /usr/lib/mullvad-browser/start-mullvad-browser
 grep -q 'NOCBLUE_BROWSER_NO_PRELOAD' /opt/brave.com/brave-origin-beta/brave-origin-beta
 grep -q 'NOCBLUE_BROWSER_NO_PRELOAD' /opt/helium/helium-wrapper
+grep -q 'NOCBLUE_BROWSER_NO_PRELOAD' /usr/lib64/chromium-browser/chromium-browser.sh
 grep -Fqx 'exec /usr/bin/nocblue-browser-no-preload /usr/share/librewolf/librewolf "$@"' /usr/bin/librewolf
 
 test -f /usr/share/wayland-sessions/gnome.desktop

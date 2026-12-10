@@ -20,6 +20,8 @@ allowed_browser_command() {
         /usr/lib/opt/helium/helium-wrapper|\
         /opt/helium/helium|\
         /usr/lib/opt/helium/helium|\
+        /usr/lib64/chromium-browser/chromium-browser.sh|\
+        /usr/lib64/chromium-browser/chromium-browser|\
         /usr/bin/firefox|\
         /usr/lib64/firefox/firefox|\
         /usr/share/librewolf/librewolf|\

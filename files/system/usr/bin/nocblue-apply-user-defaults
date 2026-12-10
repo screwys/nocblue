@@ -405,6 +405,7 @@ apply_user_flatpak_theme_overrides() {
         --nofilesystem=~/.config/BraveSoftware \
         --nofilesystem=~/.config/helium \
         --nofilesystem=~/.config/Helium \
+        --nofilesystem=~/.config/chromium \
         --nofilesystem=~/.config/trivalent \
         --nofilesystem=~/.cache/mozilla \
         --nofilesystem=~/.cache/librewolf \
@@ -412,6 +413,7 @@ apply_user_flatpak_theme_overrides() {
         --nofilesystem=~/.cache/BraveSoftware \
         --nofilesystem=~/.cache/helium \
         --nofilesystem=~/.cache/Helium \
+        --nofilesystem=~/.cache/chromium \
         --nofilesystem=~/.cache/trivalent \
         --filesystem=xdg-config/MangoHud:ro \
         --filesystem=xdg-config/gtk-3.0:ro \

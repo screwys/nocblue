@@ -180,3 +180,4 @@ patch_shell_launcher /opt/brave.com/brave-origin-beta/brave-origin-beta /opt/bra
 patch_shell_launcher /usr/lib/opt/brave.com/brave-origin-beta/brave-origin-beta /usr/lib/opt/brave.com/brave-origin-beta/brave-origin-beta
 patch_shell_launcher /opt/helium/helium-wrapper /opt/helium/helium-wrapper
 patch_shell_launcher /usr/lib/opt/helium/helium-wrapper /usr/lib/opt/helium/helium-wrapper
+patch_shell_launcher /usr/lib64/chromium-browser/chromium-browser.sh /usr/lib64/chromium-browser/chromium-browser.sh
