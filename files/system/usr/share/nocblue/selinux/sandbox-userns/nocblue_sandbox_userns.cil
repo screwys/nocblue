@@ -62,9 +62,6 @@
 
 (optional nocblue_browser_read_removable_media
     (allow trivalent_domain mnt_t (dir (getattr open read search)))
-    (allow trivalent_domain removable_t (dir (getattr ioctl lock open read search)))
-    (allow trivalent_domain removable_t (file (getattr ioctl lock map open read)))
-    (allow trivalent_domain removable_t (lnk_file (getattr read)))
     (allow trivalent_domain dosfs_t (dir (getattr ioctl lock open read search)))
     (allow trivalent_domain dosfs_t (file (getattr ioctl lock map open read)))
     (allow trivalent_domain dosfs_t (lnk_file (getattr read)))
