@@ -445,7 +445,7 @@ modules:
       - configure-nix.sh
       - install-uv-launchers.sh
       - configure-anticheat-support.sh
-      - configure-secure-boot.sh
+      - patch-secureblue.sh
       - patch-native-media-apps.sh
       - configure-file-manager.sh
       - configure-secret-service.sh
@@ -463,6 +463,8 @@ modules:
         - me.proton.vpn.split_tunneling.service
         - tailscaled.service
         - greetd.service
+      disabled:
+        - upgrade-on-boot.service
       masked:
         - rpm-ostree-countme.timer
         - geoclue.service

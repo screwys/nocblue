@@ -12,9 +12,6 @@ case "${image_ref}" in
     ghcr.io/screwys/nocblue | ghcr.io/screwys/nocblue:* | ghcr.io/screwys/nocblue@sha256:*)
         key_name="nocblue"
         ;;
-    ghcr.io/secureblue/*)
-        exec /usr/libexec/secureblue/verify-provenance.sh
-        ;;
     *)
         printf "WARNING: Unknown image reference '%s'; unable to check update signature.\n" "${image_ref}" >&2
         exit 1
