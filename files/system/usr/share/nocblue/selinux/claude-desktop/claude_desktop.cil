@@ -94,6 +94,10 @@
 (allow unconfined_t claude_desktop_t (process (sigchld signull)))
 (allow unconfined_t claude_desktop_t (fd (use)))
 (allow unconfined_t claude_desktop_t (fifo_file (getattr read write append ioctl lock open)))
+; Its process scan walks every /proc/<pid>. Other domains' entries stay denied but
+; are not logged, so the scan cannot flood the audit log.
+(dontaudit claude_desktop_t domain (dir (search)))
+(dontaudit claude_desktop_t domain (file (getattr)))
 
 ; Claude Code saves ~/.claude.json through a lock directory and a temporary file.
 (typetransition claude_desktop_t user_home_dir_t file user_home_t)
