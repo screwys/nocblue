@@ -92,6 +92,14 @@ ostreecontainer --url=${install_image} --transport=containers-storage --no-signa
 %post --log=/tmp/nocblue-bootc-origin.log
 bootc switch --mutate-in-place --transport registry ${install_image} || :
 %end
+
+# Queue the key that signs the image's kernel modules; the first boot asks for 'universalblue'.
+%post --nochroot --log=/tmp/nocblue-secure-boot-key.log
+if [ -d /sys/firmware/efi ]; then
+    mokutil --timeout -1 || :
+    printf 'universalblue\nuniversalblue\n' | mokutil --import /usr/share/pki/akmods/certs/akmods-ublue.der || :
+fi
+%end
 EOF
 
 cat >/etc/anaconda/conf.d/90-nocblue.conf <<'EOF'
