@@ -45,6 +45,39 @@ brew:
 android-sdk api="36" build_tools="36.0.0":
     ANDROID_BUILD_TOOLS="{{build_tools}}" nocblue-setup-android-sdk "{{api}}"
 
+# Restore a personal setup kept in Proton Drive: sign in once, then run its dotfiles/bootstrap/setup.sh.
+restore root="/my-files/Desktop":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export PATH="$HOME/.local/bin:$PATH"
+    bootstrap="{{root}}/dotfiles/bootstrap"
+    temporary="$(mktemp -d)"
+    trap 'rm -rf -- "${temporary}"' EXIT
+    proton-drive-update
+    if ! command -v pdrive-sync >/dev/null 2>&1; then
+        curl -fsSL https://raw.githubusercontent.com/screwys/pdrive-sync-rs/main/install.sh -o "${temporary}/install-pdrive-sync.sh"
+        sh "${temporary}/install-pdrive-sync.sh" --no-setup
+    fi
+    if ! proton-drive filesystem info --json "${bootstrap}" >/dev/null 2>&1; then
+        proton-drive auth login
+    fi
+    mkdir "${temporary}/bootstrap"
+    python3 - "${temporary}" "${bootstrap}" <<'PY'
+    import json
+    from pathlib import Path
+    import sys
+    temporary, remote = sys.argv[1:]
+    quote = json.dumps
+    Path(temporary, "pull.toml").write_text(
+        "notifications = false\n"
+        f"state_db = {quote(temporary + '/state.sqlite3')}\n"
+        f"success_file = {quote(temporary + '/last-success')}\n"
+        '\n[[sync]]\nname = "bootstrap"\nmode = "pull"\ndelete = "keep"\n'
+        f"local = {quote(temporary + '/bootstrap')}\nremote = {quote(remote)}\n")
+    PY
+    pdrive-sync --config "${temporary}/pull.toml" sync --no-notifications
+    DOTFILES_PROTON_ROOT="{{root}}" bash "${temporary}/bootstrap/setup.sh"
+
 image action="" scope="":
     #!/usr/bin/env bash
     set -euo pipefail

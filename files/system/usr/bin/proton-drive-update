@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Install or update the user's Proton Drive CLI from Proton's release index.
+
+set -euo pipefail
+
+: "${PROTON_DRIVE_CLI_INDEX_URL:=https://proton.me/download/drive/cli/index.html}"
+: "${PROTON_DRIVE_INSTALL_DIR:=$HOME/.local/bin}"
+: "${PROTON_DRIVE_BIN:=$PROTON_DRIVE_INSTALL_DIR/proton-drive}"
+
+log() {
+    printf '[proton-drive-update] %s\n' "$*"
+}
+
+die() {
+    printf '[proton-drive-update] ERROR: %s\n' "$*" >&2
+    exit 1
+}
+
+platform_id() {
+    case "$(uname -m)" in
+        x86_64 | amd64)
+            printf 'linux/x64\n'
+            ;;
+        aarch64 | arm64)
+            printf 'linux/arm64\n'
+            ;;
+        *)
+            die "unsupported architecture: $(uname -m)"
+            ;;
+    esac
+}
+
+fetch() {
+    local url="$1"
+    local dest="$2"
+
+    curl -fsSL "$url" -o "$dest"
+}
+
+tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/proton-drive-update.XXXXXX")"
+cleanup() {
+    rm -rf "$tmp_dir"
+}
+trap cleanup EXIT
+
+index_file="$tmp_dir/index.html"
+download_file="$tmp_dir/proton-drive.download"
+install_file="$tmp_dir/proton-drive"
+platform="$(platform_id)"
+
+command -v curl >/dev/null 2>&1 || die "curl is not installed"
+command -v sha512sum >/dev/null 2>&1 || die "sha512sum is not installed"
+
+log "Fetching $PROTON_DRIVE_CLI_INDEX_URL"
+fetch "$PROTON_DRIVE_CLI_INDEX_URL" "$index_file"
+
+version="$(
+    sed -n 's/.*Proton Drive CLI \([^<]*\)<.*/\1/p' "$index_file" | head -n 1
+)"
+[ -n "$version" ] || die "could not parse Proton Drive CLI version"
+
+platform_row="$(
+    awk -v platform="$platform" '
+        $0 ~ "<td>" platform "</td>" {
+            print
+            getline
+            print
+            getline
+            print
+            exit
+        }
+    ' "$index_file"
+)"
+[ -n "$platform_row" ] || die "could not find release row for $platform"
+
+download_url="$(
+    printf '%s\n' "$platform_row" | sed -n 's/.*href="\([^"]*\)".*/\1/p' | head -n 1
+)"
+checksum="$(
+    printf '%s\n' "$platform_row" | sed -n 's/.*<code>\([0-9a-fA-F]\{128\}\)<\/code>.*/\1/p' | head -n 1
+)"
+
+[ -n "$download_url" ] || die "could not parse download URL for $platform"
+[ -n "$checksum" ] || die "could not parse SHA-512 checksum for $platform"
+
+if [ -x "$PROTON_DRIVE_BIN" ]; then
+    current_checksum="$(sha512sum "$PROTON_DRIVE_BIN" | awk '{print $1}')"
+    if [ "$current_checksum" = "$checksum" ]; then
+        log "Already current: Proton Drive CLI $version ($platform)"
+        exit 0
+    fi
+fi
+
+log "Downloading Proton Drive CLI $version for $platform"
+fetch "$download_url" "$download_file"
+printf '%s  %s\n' "$checksum" "$download_file" | sha512sum -c - >/dev/null
+
+install -m 0755 "$download_file" "$install_file"
+"$install_file" --help >/dev/null
+
+mkdir -p "$PROTON_DRIVE_INSTALL_DIR"
+mv -f "$install_file" "$PROTON_DRIVE_BIN"
+log "Installed Proton Drive CLI $version to $PROTON_DRIVE_BIN"
