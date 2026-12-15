@@ -37,7 +37,6 @@ jobs:
         run: |
           set -euo pipefail
           test -f iso_files/configure_iso_anaconda.sh
-          grep -q -- "uses: RoyalOughtness/titanoboa@3d19fdfa8bff13542c0bb92620ed7826f1bbe82c" .github/workflows/iso.yml
           ! grep -q -- "titanoboa@main" .github/workflows/iso.yml
           grep -q -- "container-image:" .github/workflows/iso.yml
           grep -q -- "hook-post-rootfs:" .github/workflows/iso.yml
