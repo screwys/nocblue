@@ -5,6 +5,22 @@ install -D -m 0644 \
     /usr/share/nocblue/browser-policies/firefox.json \
     /usr/lib64/firefox/distribution/policies.json
 
+# New Firefox profiles start from arkenfox, as default prefs the user can still change.
+# The zz- name loads it after Fedora's defaults.
+arkenfox_version=144.0
+arkenfox="$(mktemp)"
+curl -fsSL --retry 3 -o "${arkenfox}" \
+    "https://raw.githubusercontent.com/arkenfox/user.js/${arkenfox_version}/user.js"
+printf '%s  %s\n' \
+    e4ab33c6914899175cf7035e0e57a2d7f08ac887d8f957f1199e7e49bbe7e33e \
+    "${arkenfox}" | sha256sum -c -
+{
+    sed 's/^user_pref(/pref(/' "${arkenfox}"
+    printf '\n// nocblue: private windows keep the policy default engine, DuckDuckGo.\n'
+    printf 'pref("browser.search.separatePrivateDefault", false);\n'
+} >/usr/lib64/firefox/browser/defaults/preferences/zz-arkenfox.js
+rm -f "${arkenfox}"
+
 python3 - <<'PY'
 import json
 from pathlib import Path
