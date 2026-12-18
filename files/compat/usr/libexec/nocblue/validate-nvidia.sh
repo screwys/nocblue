@@ -28,7 +28,7 @@ cert_serial="$(openssl x509 -inform der -in "${ENROLLED_CERT}" -noout -serial)"
 cert_serial="${cert_serial#serial=}"
 
 for module_name in nvidia nvidia_modeset nvidia_drm nvidia_uvm nvidia_peermem; do
-    module_path="$(modinfo -k "${kver}" -n "${module_name}")"
+    module_path="$(realpath "$(modinfo -k "${kver}" -n "${module_name}")")"
     [[ "${module_path}" == "/usr/lib/modules/${kver}/extra/nvidia/"* ]] || \
         fatal "${module_name} resolves to ${module_path}"
 
