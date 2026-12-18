@@ -22,10 +22,12 @@ source "${NVIDIA_RPM_ROOT}/kmods/nvidia-vars"
 
 dnf install -y --disablerepo='*' "${NVIDIA_RPM_ROOT}"/ublue-os/ublue-os-nvidia-addons-*.rpm
 
-# The driver packages come from the mounted image; only their ordinary
-# dependencies and the container toolkit come from repositories.
+# The driver packages come from the mounted image. Repositories supply their
+# ordinary dependencies, the container toolkit, and negativo17's
+# version-independent nvidia-driver-selinux, which nvidia-kmod-common requires.
 dnf install -y \
     --setopt=install_weak_deps=False \
+    --enablerepo=fedora-nvidia \
     --enablerepo=nvidia-container-toolkit \
     --disablerepo=fedora-multimedia \
     --exclude=kernel,kernel-core,kernel-modules,kernel-modules-core,kernel-modules-extra,'kernel-uki*' \
