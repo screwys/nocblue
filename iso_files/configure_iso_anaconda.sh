@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-install_image="ghcr.io/screwys/nocblue:latest"
+# The ISO installs the image it was built from: nocblue or nocblue-nvidia.
+image_id="$(. /usr/lib/os-release && printf '%s' "${IMAGE_ID}")"
+install_image="ghcr.io/screwys/${image_id}:latest"
 dnf_cmd="$(command -v dnf5 || command -v dnf)"
 
 "${dnf_cmd}" install -y --allowerasing \
@@ -54,7 +56,7 @@ for os_release in /usr/lib/os-release /usr/etc/os-release /etc/os-release; do
     set_os_release_key "${os_release}" BUG_REPORT_URL '"https://github.com/screwys/nocblue/issues"'
     set_os_release_key "${os_release}" VARIANT '"nocblue"'
     set_os_release_key "${os_release}" VARIANT_ID 'nocblue'
-    set_os_release_key "${os_release}" IMAGE_ID '"nocblue"'
+    set_os_release_key "${os_release}" IMAGE_ID "\"${image_id}\""
 done
 
 printf 'desktop\n' >/etc/hostname

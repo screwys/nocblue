@@ -8,9 +8,11 @@ if [[ "${image_ref}" == *":docker://"* ]]; then
     image_ref="${image_ref#*:docker://}"
 fi
 
-case "${image_ref}" in
-    ghcr.io/screwys/nocblue | ghcr.io/screwys/nocblue:* | ghcr.io/screwys/nocblue@sha256:*)
-        key_name="nocblue"
+repo="${image_ref%@sha256:*}"
+repo="${repo%:*}"
+case "${repo}" in
+    ghcr.io/screwys/nocblue | ghcr.io/screwys/nocblue-nvidia)
+        key_name="${repo##*/}"
         ;;
     *)
         printf "WARNING: Unknown image reference '%s'; unable to check update signature.\n" "${image_ref}" >&2

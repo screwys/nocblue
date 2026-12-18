@@ -26,4 +26,6 @@ rpm-ostree rebase ostree-image-signed:docker://ghcr.io/screwys/nocblue:latest
 reboot
 ```
 
+For NVIDIA GPUs (RTX 20-series and newer), use `ghcr.io/screwys/nocblue-nvidia` in both commands instead. It adds NVIDIA's open kernel modules and driver, signed with the same Universal Blue key as the OpenRazer modules, so Secure Boot works once that key is enrolled: the ISO queues it, otherwise run `ujust enroll-secure-boot-key` (password `universalblue`).
+
 For testing in a VM, you need to enable 3D Accelaration.

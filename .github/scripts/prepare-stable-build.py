@@ -46,14 +46,22 @@ kernel_tags = sorted(
     key=lambda tag: [int(n) for n in re.findall(r'\d+', kernel_tag.fullmatch(tag).group(1))],
     reverse=True,
 )
+# The NVIDIA image also needs Universal Blue's signed NVIDIA kmod for that kernel.
+image_name = os.environ['IMAGE_NAME']
+nvidia = image_name == 'nocblue-nvidia'
+nvidia_repo = 'ghcr.io/ublue-os/akmods-nvidia-open'
+nvidia_tags = set(inspect(f'{nvidia_repo}:main-{release}')['RepoTags']) if nvidia else set()
 for tag in kernel_tags:
+    if nvidia and tag not in nvidia_tags:
+        print(f'Skipping {tag}: no NVIDIA kmod', file=sys.stderr)
+        continue
     kernel_image = f"{akmods_repo}@{inspect(f'{akmods_repo}:{tag}')['Digest']}"
     if has_openrazer(kernel_image):
         print(f'Using {tag} ({kernel_image})', file=sys.stderr)
         break
     print(f'Skipping {tag}: no OpenRazer RPMs', file=sys.stderr)
 else:
-    sys.exit(f'No {akmods_repo}:main-{release} kernel image carries OpenRazer')
+    sys.exit(f'No {akmods_repo}:main-{release} kernel image fits {image_name}')
 build_tag = f"build-{os.environ['GITHUB_RUN_ID']}"
 event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
 branch = os.environ['GITHUB_REF_NAME'].replace('/', '_')
@@ -70,6 +78,22 @@ for module in recipe['modules']:
             re.sub(r'ghcr.io/ublue-os/akmods:main-[0-9]+', kernel_image, snippet)
             for snippet in module['snippets']
         ]
+if nvidia:
+    nvidia_image = f"{nvidia_repo}@{inspect(f'{nvidia_repo}:{tag}')['Digest']}"
+    recipe['name'] = image_name
+    recipe['description'] = recipe['description'].replace(
+        'signed OpenRazer modules', 'signed OpenRazer and NVIDIA open modules')
+    modules = recipe['modules']
+    kernel_step = next(i for i, m in enumerate(modules)
+                       if 'install-fedora-openrazer-compat.sh' in str(m))
+    modules.insert(kernel_step + 1, {'type': 'containerfile', 'snippets': [
+        f'RUN --mount=type=bind,from={nvidia_image},src=/rpms,dst=/tmp/akmods-nvidia-rpms,ro '
+        '/usr/libexec/nocblue/install-nvidia.sh']})
+    validate_step = next(i for i, m in enumerate(modules)
+                         if 'RUN /usr/libexec/nocblue/validate-fedora-openrazer-compat.sh' in str(m))
+    modules.insert(validate_step + 1, {'type': 'containerfile', 'snippets': [
+        'RUN /usr/libexec/nocblue/validate-nvidia.sh']})
+    print(f'NVIDIA payload: {nvidia_image}')
 Path('recipes/recipe-build.yml').write_text(yaml.safe_dump(recipe, sort_keys=False))
 with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
     output.write(f'fedora_release={release}\nimage_tag={image_tag}\n')

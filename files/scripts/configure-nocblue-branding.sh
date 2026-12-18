@@ -15,7 +15,7 @@ s|^SUPPORT_URL=.*|SUPPORT_URL="https://github.com/screwys/nocblue/issues"|
 s|^BUG_REPORT_URL=.*|BUG_REPORT_URL="https://github.com/screwys/nocblue/issues"|
 s|^VARIANT=.*|VARIANT="nocblue"|
 s|^VARIANT_ID=.*|VARIANT_ID=nocblue|
-s|^IMAGE_ID=.*|IMAGE_ID="nocblue"|
+s|^IMAGE_ID=.*|IMAGE_ID="${IMAGE_NAME}"|
 EOF
 
 for os_release in /usr/lib/os-release /usr/etc/os-release /etc/os-release; do

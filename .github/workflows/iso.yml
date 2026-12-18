@@ -2,13 +2,21 @@ name: iso
 
 on:
   workflow_dispatch:
+    inputs:
+      image:
+        description: Image to install
+        type: choice
+        options:
+          - nocblue
+          - nocblue-nvidia
+        default: nocblue
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
-  IMAGE_NAME: nocblue
+  IMAGE_NAME: ${{ inputs.image }}
   IMAGE_REGISTRY: ghcr.io/screwys
   DEFAULT_TAG: latest
 
@@ -41,12 +49,11 @@ jobs:
           grep -q -- "container-image:" .github/workflows/iso.yml
           grep -q -- "hook-post-rootfs:" .github/workflows/iso.yml
           grep -q -- "hook-pre-initramfs:" .github/workflows/iso.yml
-          grep -q -- "iso-dest: nocblue.iso" .github/workflows/iso.yml
           grep -q -- "anaconda-live" iso_files/configure_iso_anaconda.sh
           grep -q -- "/usr/lib64/libno_rlimit_as.so" iso_files/configure_iso_initramfs.sh
           grep -q -- "/etc/ld.so.cache" iso_files/configure_iso_initramfs.sh
           grep -q -- "ldconfig" iso_files/configure_iso_initramfs.sh
-          grep -q -- 'install_image="ghcr.io/screwys/nocblue:latest"' iso_files/configure_iso_anaconda.sh
+          grep -q -- 'install_image="ghcr.io/screwys/${image_id}:latest"' iso_files/configure_iso_anaconda.sh
           grep -q -- 'ostreecontainer --url=${install_image} --transport=containers-storage' iso_files/configure_iso_anaconda.sh
           grep -q -- "set_os_release_key \"\${os_release}\" NAME '\"nocblue\"'" iso_files/configure_iso_anaconda.sh
           grep -q -- "set_os_release_key \"\${os_release}\" PRETTY_NAME '\"nocblue\"'" iso_files/configure_iso_anaconda.sh
@@ -96,19 +103,19 @@ jobs:
           compression: squashfs
           kargs: ""
           builder-distro: fedora
-          iso-dest: nocblue.iso
+          iso-dest: ${{ env.IMAGE_NAME }}.iso
 
       - name: checksum iso
         run: |
           mkdir -p output
-          install -m 0644 "${{ steps.build.outputs.iso-dest }}" output/nocblue.iso
+          install -m 0644 "${{ steps.build.outputs.iso-dest }}" "output/${IMAGE_NAME}.iso"
           cd output
-          sha256sum nocblue.iso | tee nocblue.iso.sha256
+          sha256sum "${IMAGE_NAME}.iso" | tee "${IMAGE_NAME}.iso.sha256"
 
       - name: upload iso
         uses: actions/upload-artifact@v7
         with:
-          name: nocblue-iso
+          name: ${{ env.IMAGE_NAME }}-iso
           path: output
           if-no-files-found: error
           retention-days: 7
