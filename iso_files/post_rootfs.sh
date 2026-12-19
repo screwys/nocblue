@@ -3,9 +3,7 @@ set -euo pipefail
 
 # The ISO installs the image it was built from: nocblue or nocblue-nvidia.
 . /usr/lib/os-release
-image_id="${IMAGE_ID}"
-fedora_version="${VERSION_ID}"
-install_image="ghcr.io/screwys/${image_id}"
+install_image="ghcr.io/screwys/${IMAGE_ID}"
 
 # liveinst re-runs itself through pkexec, which secureblue removes.
 dnf reinstall -y polkit
@@ -35,32 +33,26 @@ mkdir -p \
 rm /mnt
 mkdir -m 0755 /mnt
 
-set_os_release_key() {
-    local key="$1"
-    local value="$2"
+# Installing from the embedded image spools each layer uncompressed in /var/tmp,
+# and the largest outgrows the live system's RAM. titanoboa links /var/tmp to
+# the /tmp tmpfs; give it its own directory, which the install binds onto the
+# target disk.
+rm /var/tmp
+mkdir -m 1777 /var/tmp
 
-    if grep -q "^${key}=" /usr/lib/os-release; then
-        sed -i "s|^${key}=.*|${key}=${value}|" /usr/lib/os-release
-    else
-        printf '%s=%s\n' "${key}" "${value}" >>/usr/lib/os-release
-    fi
-}
+# Anaconda finds no profile for the image's os-release ID; use Silverblue's
+# btrfs layout.
+cat >/etc/anaconda/profile.d/nocblue.conf <<'EOF'
+[Profile]
+profile_id = nocblue
+base_profile = fedora-silverblue
 
-set_os_release_key NAME '"nocblue"'
-set_os_release_key PRETTY_NAME '"nocblue"'
-set_os_release_key CPE_NAME "\"cpe:/o:nocblue:nocblue:${fedora_version}\""
-set_os_release_key DEFAULT_HOSTNAME '"desktop"'
-set_os_release_key HOME_URL '"https://github.com/screwys/nocblue"'
-set_os_release_key DOCUMENTATION_URL '"https://github.com/screwys/nocblue"'
-set_os_release_key SUPPORT_URL '"https://github.com/screwys/nocblue/issues"'
-set_os_release_key BUG_REPORT_URL '"https://github.com/screwys/nocblue/issues"'
-set_os_release_key VARIANT '"nocblue"'
-set_os_release_key VARIANT_ID 'nocblue'
+[Profile Detection]
+os_id = nocblue
+EOF
 
-printf 'desktop\n' >/etc/hostname
-printf 'PRETTY_HOSTNAME=desktop\n' >/etc/machine-info
-
-python3 - "${fedora_version}" <<'PY'
+# Anaconda shows a pre-release badge unless the build stamp marks it final.
+python3 - "${VERSION_ID}" <<'PY'
 import configparser
 import sys
 from pathlib import Path
@@ -73,8 +65,7 @@ if not config.has_section("Main"):
     config.add_section("Main")
 config.set("Main", "Product", "nocblue")
 config.set("Main", "Version", sys.argv[1])
-if not config.has_option("Main", "IsFinal"):
-    config.set("Main", "IsFinal", "False")
+config.set("Main", "IsFinal", "True")
 with path.open("w", encoding="utf-8") as handle:
     config.write(handle)
 PY
@@ -94,6 +85,17 @@ mv /etc/containers/policy.json.new /etc/containers/policy.json
 
 cat >/usr/share/anaconda/interactive-defaults.ks <<EOF
 ostreecontainer --url=${install_image}:latest --transport=containers-storage
+
+%pre-install --erroronfail --log=/tmp/install-spool.log
+mkdir /mnt/sysimage/install-spool
+mount --bind /mnt/sysimage/install-spool /var/tmp
+%end
+
+# Services started meanwhile put their private tmp directories in it.
+%post --nochroot --log=/tmp/install-spool.log
+umount --lazy /var/tmp
+rm -rf --one-file-system /mnt/sysimage/install-spool
+%end
 
 %post --erroronfail --log=/tmp/bootc-origin.log
 bootc switch --mutate-in-place --enforce-container-sigpolicy --transport registry ${install_image}:latest
@@ -235,6 +237,8 @@ systemctl disable \
     bootc-fetch-apply-updates.timer \
     rpm-ostreed-automatic.timer \
     bootloader-update.service \
+    brew-update.timer \
+    brew-upgrade.timer \
     nix.mount \
     nocblue-flatpak-overrides.service \
     nocblue-hardened-malloc-flatpaks.service
