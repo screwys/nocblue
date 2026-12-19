@@ -39,11 +39,6 @@ modules:
         - rpm-build
         - sbsigntools
         - "glab"
-        - "mingw64-gstreamer1"
-        - "mingw64-gstreamer1-plugins-bad-free"
-        - "mingw64-gstreamer1-plugins-base"
-        - "mingw64-gstreamer1-plugins-good"
-        - "mingw64-gcc"
         - "wine-core"
         - "wine-pulseaudio"
         - "texstudio"
@@ -207,7 +202,6 @@ modules:
         - rustup
         - strace
         - dmg2img
-        - mingw32-nsis
         - pacman
         - tracy
         - smartmontools
