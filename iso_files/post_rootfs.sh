@@ -7,6 +7,10 @@ image_id="${IMAGE_ID}"
 fedora_version="${VERSION_ID}"
 install_image="ghcr.io/screwys/${image_id}"
 
+# liveinst re-runs itself through pkexec, which secureblue removes.
+dnf reinstall -y polkit
+test -u /usr/bin/pkexec
+
 dnf install -y --allowerasing \
     anaconda-live \
     firefox \
@@ -207,7 +211,7 @@ EOF
 
 cat >/usr/share/glib-2.0/schemas/zz2-live.gschema.override <<'EOF'
 [org.gnome.shell]
-favorite-apps = ['anaconda.desktop', 'firefox.desktop', 'org.gnome.Nautilus.desktop']
+favorite-apps = ['anaconda.desktop', 'org.mozilla.firefox.desktop', 'org.gnome.Nautilus.desktop']
 
 [org.gnome.settings-daemon.plugins.power]
 sleep-inactive-ac-type='nothing'
