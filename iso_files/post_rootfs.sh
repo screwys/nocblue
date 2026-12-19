@@ -19,6 +19,7 @@ dnf install -y --allowerasing \
 
 # Only the image embed needed it; see pre_initramfs.sh.
 rm /etc/containers/containers.conf.d/50-image-copy-tmp.conf
+rmdir /var/lib/containers/storage/tmp
 
 mkdir -p \
     /etc/anaconda/conf.d \
