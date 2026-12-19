@@ -94,11 +94,19 @@ browser_command="$(resolve_browser_command "$1")"
 shift
 set -- "${browser_command}" "$@"
 
-if [[ -r /etc/ld.so.preload || -r /usr/etc/ld.so.preload ]]; then
+# Mask only the preload files that exist: bwrap cannot create a missing mount
+# point under a root-owned directory, as on a live system without /usr/etc.
+preload_masks=()
+for preload in /etc/ld.so.preload /usr/etc/ld.so.preload; do
+    if [[ -e "${preload}" ]]; then
+        preload_masks+=(--ro-bind /dev/null "${preload}")
+    fi
+done
+
+if [[ "${#preload_masks[@]}" -gt 0 ]]; then
     exec bwrap \
         --dev-bind / / \
-        --ro-bind-try /dev/null /etc/ld.so.preload \
-        --ro-bind-try /dev/null /usr/etc/ld.so.preload \
+        "${preload_masks[@]}" \
         --setenv LD_PRELOAD "" \
         --setenv NOCBLUE_BROWSER_NO_PRELOAD "1" \
         -- "$@"
