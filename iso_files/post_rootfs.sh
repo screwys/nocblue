@@ -66,6 +66,11 @@ PY
 cat >/usr/share/anaconda/interactive-defaults.ks <<EOF
 ostreecontainer --url=${install_image}:latest
 
+# The install does not apply the signature policy; make updates require it.
+%post --erroronfail --log=/tmp/bootc-origin.log
+bootc switch --mutate-in-place --enforce-container-sigpolicy --transport registry ${install_image}:latest
+%end
+
 # Anaconda writes its own chrony.conf; keep secureblue's.
 %post --erroronfail --log=/tmp/restore-chrony.log
 cp /usr/share/secureblue/etc/chrony.conf /etc/chrony.conf
@@ -212,6 +217,10 @@ systemctl --global disable \
     podman-auto-update.timer \
     secureblue-flatpak-setup.timer \
     secureblue-bazaar-setup.timer \
+    secureblue-check-system-flatpak.timer \
+    secureblue-firmware-check.timer \
+    secureblue-key-enrollment-verification.timer \
+    secureblue-update-verification.timer \
     nocblue-flatpak-setup.timer \
     nocblue-adwsteamgtk.timer \
     game-shortcuts-sync.path \
