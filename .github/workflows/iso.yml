@@ -50,7 +50,9 @@ jobs:
         uses: secureblue/titanoboa@609f1b3d51e6abd1f445896cf1e0556de9665690 # main
         with:
           image-ref: ${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
-          container-image: ${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
+          # The install pulls the image from the registry. titanoboa always embeds
+          # one; give it a small placeholder, which post_rootfs.sh removes.
+          container-image: quay.io/fedora/fedora-minimal:latest
           hook-post-rootfs: ${{ github.workspace }}/iso_files/post_rootfs.sh
           hook-pre-initramfs: ${{ github.workspace }}/iso_files/pre_initramfs.sh
           compression: squashfs

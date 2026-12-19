@@ -19,9 +19,9 @@ dnf install -y --allowerasing \
     gparted \
     rsync
 
-# Only the image embed needed it; see pre_initramfs.sh.
-rm /etc/containers/containers.conf.d/50-image-copy-tmp.conf
-rmdir /var/lib/containers/storage/tmp
+# titanoboa always embeds an image; the install pulls from the registry, so drop
+# the placeholder the workflow gives it.
+rm -rf /var/lib/containers/storage
 
 mkdir -p \
     /etc/anaconda/conf.d \
@@ -32,13 +32,6 @@ mkdir -p \
 # systemd-tmpfiles in the live system.
 rm /mnt
 mkdir -m 0755 /mnt
-
-# Installing from the embedded image spools each layer uncompressed in /var/tmp,
-# and the largest outgrows the live system's RAM. titanoboa links /var/tmp to
-# the /tmp tmpfs; give it its own directory, which the install binds onto the
-# target disk.
-rm /var/tmp
-mkdir -m 1777 /var/tmp
 
 # Anaconda finds no profile for the image's os-release ID; use Silverblue's
 # btrfs layout.
@@ -70,36 +63,8 @@ with path.open("w", encoding="utf-8") as handle:
     config.write(handle)
 PY
 
-# Install the embedded copy only if it carries the image's signature: use the
-# key the image's own registry policy names for it.
-key_path="$(jq -er --arg image "${install_image}" \
-    '.transports.docker[$image][0].keyPath' /etc/containers/policy.json)"
-test -f "${key_path}"
-jq --arg image "${install_image}" --arg key "${key_path}" \
-    '.transports["containers-storage"][""] = [{
-        "type": "sigstoreSigned",
-        "keyPath": $key,
-        "signedIdentity": {"type": "exactRepository", "dockerRepository": $image}
-    }]' /etc/containers/policy.json >/etc/containers/policy.json.new
-mv /etc/containers/policy.json.new /etc/containers/policy.json
-
 cat >/usr/share/anaconda/interactive-defaults.ks <<EOF
-ostreecontainer --url=${install_image}:latest --transport=containers-storage
-
-%pre-install --erroronfail --log=/tmp/install-spool.log
-mkdir /mnt/sysimage/install-spool
-mount --bind /mnt/sysimage/install-spool /var/tmp
-%end
-
-# Services started meanwhile put their private tmp directories in it.
-%post --nochroot --log=/tmp/install-spool.log
-umount --lazy /var/tmp
-rm -rf --one-file-system /mnt/sysimage/install-spool
-%end
-
-%post --erroronfail --log=/tmp/bootc-origin.log
-bootc switch --mutate-in-place --enforce-container-sigpolicy --transport registry ${install_image}:latest
-%end
+ostreecontainer --url=${install_image}:latest
 
 # Anaconda writes its own chrony.conf; keep secureblue's.
 %post --erroronfail --log=/tmp/restore-chrony.log
