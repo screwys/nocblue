@@ -118,11 +118,14 @@ jobs:
           # zstd layers compress and unpack several times faster than gzip.
           build_opts: --compression-format zstd
 
-      # The image is already pushed. Drop the build cache so pulling it back
-      # for the tests below has room for the larger NVIDIA image.
-      - name: free build cache
+      # The image is already pushed. Remove the builder and its state volume,
+      # which holds every build layer, so pulling the image back for the tests
+      # below has room for the larger NVIDIA image.
+      - name: remove builder
         run: |
-          docker buildx prune --all --force
+          df -h /
+          docker system df
+          docker buildx rm
           df -h /
 
       - name: verify candidate image
